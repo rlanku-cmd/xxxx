@@ -47,9 +47,10 @@ export function mergeSchedule(state, file) {
   const newEvents = file.events.filter((e) => e && e.id && e.date && !haveE.has(e.id) && !removed.has(e.id))
     .map((e) => ({ exceptions: {}, recurrence: null, ...e, school: true }));
   s.events = [...s.events, ...newEvents];
-  const haveT = new Set(s.tasks.map((t) => t.id));
+  const haveT = new Set([...s.tasks.map((t) => t.id), ...(s.importedTaskIds || [])]);
   const newTasks = (file.tasks || []).filter((t) => t && t.id && t.title && !haveT.has(t.id));
   s.tasks = [...s.tasks, ...newTasks];
+  s.importedTaskIds = [...new Set([...(s.importedTaskIds || []), ...(file.tasks || []).map((t) => t && t.id).filter(Boolean)])];
   if (file.programme) s.settings = { ...s.settings, programme: file.programme };
   return { state: s, added: { courses: newCourses.length, events: newEvents.length, tasks: newTasks.length } };
 }
@@ -116,8 +117,9 @@ export function createStore(storage = globalThis.localStorage) {
     replaceAll(obj) { api.set(validateImport(obj)); },
     importSchedule(file) {
       const r = mergeSchedule(state, file);
-      api.set(r.state);
-      return r.added;
+      const a = r.added;
+      if (a.courses || a.events || a.tasks || (file.programme && file.programme !== state.settings.programme)) api.set(r.state);
+      return a;
     },
     reset() { state = migrate(null); write(); subs.forEach((fn) => fn(state)); },
 

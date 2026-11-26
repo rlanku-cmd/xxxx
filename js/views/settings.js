@@ -4,7 +4,7 @@ import { buildICS } from '../ics.js';
 import { notificationSupport, requestPermission, show } from '../notify.js';
 import { ARTIFACT_MODE } from '../route.js';
 
-export const APP_VERSION = '1.2.0';
+export const APP_VERSION = '1.2.1';
 
 export async function saveFile(name, text, mime, preferShare) {
   if (ARTIFACT_MODE) {

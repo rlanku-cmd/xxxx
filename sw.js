@@ -1,5 +1,5 @@
 // Service worker : l'application fonctionne hors ligne et se met à jour toute seule.
-const VERSION = 'planner-v1.2.0';
+const VERSION = 'planner-v1.2.1';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/dates.js', './js/store.js', './js/recurrence.js', './js/stats.js',

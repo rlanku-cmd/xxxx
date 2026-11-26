@@ -182,13 +182,14 @@ export function syncLabel() {
 ctx.syncLabel = syncLabel;
 
 async function autoImportSchedule() {
-  // Premier lancement : charge le fichier d'horaire publié avec la page privée, s'il existe.
-  if (store.state.courses.length || store.state.events.length) return;
+  // Charge (ou complète) l'horaire publié avec la page privée : n'ajoute que les nouveautés
+  // (séances, matières, tâches) et ne remet jamais ce que tu as supprimé.
   try {
     const r = await fetch('mon-horaire.json', { cache: 'no-store' });
     if (!r.ok) return;
     const added = store.importSchedule(await r.json());
     if (added.events) toast(`Horaire chargé : ${added.events} séances`);
+    else if (added.tasks) toast(`${added.tasks} nouvelle(s) tâche(s) ajoutée(s)`);
   } catch { /* pas de fichier : rien à faire */ }
 }
 
@@ -200,7 +201,13 @@ if (ARTIFACT_MODE) {
     if (!db || !uid) { setSyncStatus('local'); await autoImportSchedule(); return; }
     const ref = db.doc(`data/users/${uid}/planner`);
     const loadTimer = setTimeout(() => { if (ctx.sync.mode === 'connecting') setSyncStatus('error', { code: 'pas de réponse' }); }, 10000);
-    createCloudSync({ store, ref, onFirstRun: autoImportSchedule, onStatus: (m, e) => { if (m !== 'connecting') clearTimeout(loadTimer); setSyncStatus(m, e); } });
+    let merged = false;
+    createCloudSync({ store, ref, onStatus: (m, e) => {
+      if (m !== 'connecting') clearTimeout(loadTimer);
+      setSyncStatus(m, e);
+      // Une fois les données en ligne reçues, compléter avec le fichier d'horaire (une fois par ouverture)
+      if (m === 'synced' && !merged) { merged = true; autoImportSchedule(); }
+    } });
   })();
 }
 
